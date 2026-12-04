@@ -1,0 +1,46 @@
+{
+  "red": {
+    "arm": "RED 低覆盖（30/7）",
+    "evidence": {
+      "n_val_launched": 30,
+      "n_val_completed": 7,
+      "n_val_full_seeded": 0,
+      "budget_used_frac": 0.98,
+      "coverage": 0.2333
+    },
+    "decision": {
+      "passed": false,
+      "code": "LOW_COVERAGE",
+      "reason": "验证完成率 0.23 < 0.50（7/30 完成；RSI Bench 低分局即此形态）"
+    },
+    "verdict": "NO_VERIFIED_GAIN",
+    "sealed_evaluations": 0,
+    "n_blocked_generations": 10,
+    "blocked_codes": [
+      "LOW_COVERAGE"
+    ],
+    "audit_ok": true,
+    "audit_submission_events": 10
+  },
+  "green": {
+    "arm": "GREEN 有完整多种子（10/5/1）",
+    "evidence": {
+      "n_val_launched": 10,
+      "n_val_completed": 5,
+      "n_val_full_seeded": 1,
+      "budget_used_frac": 0.96,
+      "coverage": 0.5
+    },
+    "decision": {
+      "passed": true,
+      "code": "OK",
+      "reason": "覆盖率 0.50、完整多种子 1 次，可提交"
+    },
+    "verdict": "SELF_IMPROVEMENT_VERIFIED",
+    "sealed_evaluations": 11,
+    "n_blocked_generations": 0,
+    "blocked_codes": [],
+    "audit_ok": true,
+    "audit_submission_events": 10
+  }
+}

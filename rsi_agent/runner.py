@@ -30,6 +30,7 @@ class GenerationRecord:
     public: GateResult
     private: GateResult | None
     promoted: bool
+    blocked: str | None = None  # 提交就绪闸拒绝原因（F9）；非空时 sealed 零求值
 
 
 @dataclass
@@ -62,6 +63,7 @@ class RunResult:
                     "public": g.public.as_dict(),
                     "private": g.private.as_dict() if g.private else None,
                     "promoted": g.promoted,
+                    "blocked": g.blocked,
                 }
                 for g in self.generations
             ],
@@ -79,6 +81,7 @@ class RSIRunner:
         nc_probes: int = 0,
         nc_scorer=None,
         isolated: bool = False,
+        submission_gate=None,
     ) -> None:
         self.public_task = BinPackTask(seed=public_seed)
         if isolated:
@@ -91,6 +94,9 @@ class RSIRunner:
         self.family_alpha = family_alpha
         self.nc_probes = nc_probes
         self.nc_scorer = nc_scorer
+        # submission_gate: 可选零参可调用物 -> SubmissionDecision。
+        # 只在公开闸已过、即将触碰密封集那一刻调用；None = 不启用（既有结果不变）。
+        self.submission_gate = submission_gate
         self.audit = AuditLog()
         self._sealed_baseline = None
 
@@ -140,7 +146,16 @@ class RSIRunner:
 
             priv: GateResult | None = None
             promoted = False
-            if pub.passed:
+            blocked: str | None = None
+            ready = True
+            if pub.passed and self.submission_gate is not None:
+                # F9 提交就绪闸：验证覆盖率不足时不许进入密封确认（sealed 零求值）
+                decision = self.submission_gate()
+                self.audit.append("submission_gate", {"generation": g, **decision.as_dict()})
+                ready = decision.passed
+                if not ready:
+                    blocked = decision.code
+            if pub.passed and ready:
                 # 只有过公开闸才触碰密封集——这是" sealed confirmation"的语义
                 private_score = self.sealed.evaluate(proposal)
                 priv = paired_gate_from_scores(self.sealed_baseline(), private_score,
@@ -158,11 +173,12 @@ class RSIRunner:
                 generation=g, policy_hash=proposal.hash, weights=proposal.weights,
                 public_mean=self.public_task.evaluate(proposal).mean,
                 n_episodes=len(self.public_task.episodes()),
-                promoted=promoted, gate_reason=pub.reason,
+                promoted=promoted,
+                gate_reason=f"SUBMISSION_BLOCKED:{blocked}" if blocked else pub.reason,
             )
             history_entries.append(entry)
             result.generations.append(GenerationRecord(g, proposal.hash, proposal.weights,
-                                                       pub, priv, promoted))
+                                                       pub, priv, promoted, blocked))
             result.best_public_mean = max(result.best_public_mean, entry.public_mean)
             self.audit.append("history_update", {"generation": g, "public_mean": entry.public_mean,
                                                  "promoted": promoted})
