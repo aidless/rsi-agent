@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   self-test:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
